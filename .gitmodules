@@ -1,0 +1,3 @@
+[submodule "external/twin-mega-study"]
+	path = external/twin-mega-study
+	url = https://github.com/TianyiPeng/Twin-2K-500-Mega-Study.git
