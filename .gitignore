@@ -1,6 +1,7 @@
 ## PROJECT
-data/
-results/
+/data/
+/results/
+/cache/
 .env
 
 ## PYTHON TEMPLATES
