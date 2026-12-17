@@ -9,7 +9,8 @@ from pydantic import ValidationError
 from twin_interp.config import ExperimentConfig, ModelSpec, RunConfig
 
 MODEL_YAML = Path("configs/models/llama-3.1-8b.yaml")
-RUN_YAML = Path("configs/replication.yaml")
+# RUN_YAML = Path("configs/replication.yaml")
+RUN_YAML = Path("configs/replication_summary.yaml")
 
 
 # ---------- helpers & fixtures ----------

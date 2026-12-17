@@ -23,8 +23,10 @@ class PersonaLoader:
 
     def path_for(self, pid: str) -> Path:
         """Return the expected file path for one participant."""
-        filename = self.file_pattern.format(pid=pid)   # "pid_{pid}_full_persona.txt" -> "pid_1_full_persona.txt"
-        return self.text_dir / filename                # Path / str -> Path
+        filename = self.file_pattern.format(
+            pid=pid
+        )  # "pid_{pid}_full_persona.txt" -> "pid_1_full_persona.txt"
+        return self.text_dir / filename  # Path / str -> Path
 
     def load(self, pid: str) -> str:
         """Return the persona text for one participant."""
@@ -33,7 +35,7 @@ class PersonaLoader:
             raise NotImplementedError(f"variant '{self.variant}' not built yet")
         elif self.variant == "empty":
             raise NotImplementedError(f"variant '{self.variant}' not built yet")
-        else: 
+        else:
             if not path.exists():
                 raise FileNotFoundError(f"No persona for {pid} at {path}")
             else:
@@ -68,7 +70,7 @@ class SurveyLoader:
         if n_participants == -1:
             n_rows = total
         else:
-            if n_participants > total: 
+            if n_participants > total:
                 warnings.warn(
                     f"Requested {n_participants} participants but '{study}' has {total}; "
                     f"using all {total}.",

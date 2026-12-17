@@ -7,7 +7,9 @@ import pytest
 from twin_interp.config import PersonaConfig, RunConfig
 from twin_interp.data.loaders import PersonaLoader, SurveyLoader
 
-RUN_YAML = Path("configs/replication.yaml")
+# RUN_YAML = Path("configs/replication.yaml")
+RUN_YAML = Path("configs/replication_summary.yaml")
+
 STUDY = "privacy"
 STUDY_SIZE = 1200
 

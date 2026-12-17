@@ -103,6 +103,7 @@ class RunConfig(StrictModel):
             data = yaml.safe_load(f)
         return cls(**data)
 
+
 class ExperimentConfig(StrictModel):
     """One full experiment: a model spec plus a run config.
 
@@ -113,6 +114,11 @@ class ExperimentConfig(StrictModel):
 
     model: ModelSpec
     run: RunConfig
+
+    @property
+    def max_prompt_tokens(self) -> int:
+        """Tokens left for the prompt after reserving room for the output."""
+        return self.model.max_context - self.run.generation.max_tokens
 
     @model_validator(mode="after")
     def check_output_fits_context(self) -> ExperimentConfig:

@@ -1,0 +1,20 @@
+run_name: llama8b_summary_persona_t07
+studies: [privacy]            # start with 1; expand to all 19 later
+n_participants: 5             # smoke test; -1 = all
+persona:
+  variant: summary               # full | summary | demographics | empty
+  text_dir: data/mega_persona_summary_text
+  header: "## Persona Profile (This individual's past survey responses):\n"
+  separator: "## New Survey Question & Instructions (Please respond as the persona described above):\n"
+  file_pattern: "{pid}_mega_persona.txt"
+system_instruction: |
+  You are an AI assistant. Your task is to answer the 'New Survey Question' as if you are the person described in the 'Persona Profile' (which consists of their past survey responses).
+  Remain consistent with the persona's previous answers and stated traits. Simulate their responses to new questions while accounting for human cognitive limitations, uncertainty, and biases.
+  Follow all instructions provided for the new question carefully regarding the format of your answer.
+generation:
+  temperature: 0.7
+  max_tokens: 2048
+  seed: 42
+reference_spec: persona_summary_2025-08-01
+output_dir: results/llama8b_summary_persona_t07
+dataset_id: LLM-Digital-Twin/Twin-2K-500-Mega-Study
