@@ -57,6 +57,7 @@ class PersonaConfig(StrictModel):
     text_dir: Path
     header: str
     separator: str
+    file_pattern: str
 
 
 class GenerationConfig(StrictModel):
@@ -87,6 +88,7 @@ class RunConfig(StrictModel):
     output_dir: Path
     persona: PersonaConfig
     generation: GenerationConfig
+    dataset_id: str
 
     @field_validator("n_participants")
     @classmethod

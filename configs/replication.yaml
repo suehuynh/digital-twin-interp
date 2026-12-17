@@ -6,6 +6,7 @@ persona:
   text_dir: data/full_persona_text
   header: "## Persona Profile (This individual's past survey responses):\n"
   separator: "## New Survey Question & Instructions (Please respond as the persona described above):\n"
+  file_pattern: "{pid}_full_persona.txt"
 system_instruction: |
   You are an AI assistant. Your task is to answer the 'New Survey Question' as if you are the person described in the 'Persona Profile' (which consists of their past survey responses).
   Remain consistent with the persona's previous answers and stated traits. Simulate their responses to new questions while accounting for human cognitive limitations, uncertainty, and biases.
@@ -16,3 +17,4 @@ generation:
   seed: 42
 reference_spec: full_persona_without_reasoning_2025-06-18
 output_dir: results/llama8b_full_persona_t07
+dataset_id: LLM-Digital-Twin/Twin-2K-500-Mega-Study
