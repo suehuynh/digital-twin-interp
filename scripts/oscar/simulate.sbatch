@@ -26,8 +26,7 @@ source .venv/bin/activate
 
 # Load HF_TOKEN (and anything else) from .env without echoing it
 set -a; source .env; set +a
-# Keep the model cache in your data space, not your small home quota
-export HF_HOME="${HF_HOME:-$HOME/data/hf_cache}"
+export HF_HOME="${HF_HOME:-$HOME/scratch/hf_cache}"
 
 nvidia-smi
 python -m twin_interp.simulate --model "$MODEL_CFG" --run "$RUN_CFG"
