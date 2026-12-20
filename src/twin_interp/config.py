@@ -89,6 +89,7 @@ class RunConfig(StrictModel):
     persona: PersonaConfig
     generation: GenerationConfig
     dataset_id: str
+    reference_dir: Path
 
     @field_validator("n_participants")
     @classmethod

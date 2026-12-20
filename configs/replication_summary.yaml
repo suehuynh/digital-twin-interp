@@ -18,3 +18,4 @@ generation:
 reference_spec: persona_summary_2025-08-01
 output_dir: results/llama8b_summary_persona_t07
 dataset_id: LLM-Digital-Twin/Twin-2K-500-Mega-Study
+reference_dir: external/twin-mega-study/results
