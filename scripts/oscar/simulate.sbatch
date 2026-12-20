@@ -22,11 +22,11 @@ MODEL_CFG=${1:?model config path required}
 RUN_CFG=${2:?run config path required}
 
 cd "$SLURM_SUBMIT_DIR"
-source .venv/bin/activate
+source "$HOME/scratch/venvs/twin/bin/activate"
 
-# Load HF_TOKEN (and anything else) from .env without echoing it
+# Load HF_TOKEN from .env without echoing it
 set -a; source .env; set +a
-export HF_HOME="${HF_HOME:-$HOME/scratch/hf_cache}"
+export HF_HOME="${HF_HOME:-$HOME/scratch/hf_cache/huggingface}"
 
 nvidia-smi
 python -m twin_interp.simulate --model "$MODEL_CFG" --run "$RUN_CFG"
