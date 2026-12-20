@@ -22,6 +22,7 @@ MODEL_CFG=${1:?model config path required}
 RUN_CFG=${2:?run config path required}
 
 cd "$SLURM_SUBMIT_DIR"
+module load python/3.11.11-5e66
 source "$HOME/scratch/venvs/twin/bin/activate"
 
 # Load HF_TOKEN from .env without echoing it
