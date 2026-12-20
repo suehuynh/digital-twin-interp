@@ -16,6 +16,7 @@ STUDY_SIZE = 1200
 
 # ---------- fixtures ----------
 
+
 @pytest.fixture(scope="module")
 def run_config() -> RunConfig:
     """The real run config, loaded once for this file."""
@@ -40,6 +41,7 @@ def all_rows(survey_loader) -> list[dict]:
 
 # ---------- PersonaLoader ----------
 
+
 def test_persona_loads_text(persona_loader):
     text = persona_loader.load("pid_1")
     assert isinstance(text, str)
@@ -60,6 +62,7 @@ def test_persona_unbuilt_variant_raises(run_config):
 
 
 # ---------- SurveyLoader ----------
+
 
 def test_survey_returns_n_rows(survey_loader):
     rows = survey_loader.load(STUDY, 5)
@@ -84,6 +87,7 @@ def test_survey_unknown_study_raises(survey_loader):
 
 
 # ---------- alignment ----------
+
 
 def test_every_survey_pid_has_a_persona(all_rows, persona_loader):
     missing = [row["PID"] for row in all_rows if not persona_loader.path_for(row["PID"]).exists()]

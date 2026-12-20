@@ -15,13 +15,13 @@ RUN_YAML = Path("configs/replication_summary.yaml")
 
 # ---------- helpers & fixtures ----------
 
+
 def write_yaml(folder: Path, name: str, data: dict) -> Path:
     """Write a dict to a YAML file inside folder and return its path."""
-    path = folder / name                      
+    path = folder / name
     with open(path, "w", encoding="utf-8") as f:
         yaml.safe_dump(data, f, sort_keys=True)
     return path
-
 
 
 @pytest.fixture
@@ -36,9 +36,10 @@ def run_dict() -> dict:
     """A valid run config as a plain dict (fresh copy for every test)."""
     with open(RUN_YAML) as f:
         return yaml.safe_load(f)
-    
+
 
 # ---------- 1. real files load ----------
+
 
 def test_real_configs_load():
     cfg = ExperimentConfig.from_yaml(MODEL_YAML, RUN_YAML)
@@ -48,14 +49,16 @@ def test_real_configs_load():
 
 # ---------- 2. unknown key is rejected ----------
 
+
 def test_unknown_key_rejected(tmp_path, model_dict):
-    model_dict["temprature"] = 0.7          # typo'd key
+    model_dict["temprature"] = 0.7  # typo'd key
     path = write_yaml(tmp_path, "model.yaml", model_dict)
     with pytest.raises(ValidationError):
         ModelSpec.from_yaml(path)
 
 
 # ---------- 3. invalid persona variant ----------
+
 
 def test_invalid_persona_variant(tmp_path, run_dict):
     run_dict["persona"]["variant"] = "full_persona"
@@ -66,12 +69,13 @@ def test_invalid_persona_variant(tmp_path, run_dict):
 
 # ---------- 4. n_participants rule ----------
 
+
 @pytest.mark.parametrize("value", [-1, 5])
 def test_n_participants_valid(tmp_path, run_dict, value):
     run_dict["n_participants"] = value
     path = write_yaml(tmp_path, "run.yaml", run_dict)
     cfg = RunConfig.from_yaml(path)
-    assert cfg.n_participants == value        
+    assert cfg.n_participants == value
 
 
 @pytest.mark.parametrize("value", [0, -2])
@@ -84,6 +88,7 @@ def test_n_participants_invalid(tmp_path, run_dict, value):
 
 # ---------- 5. max_tokens must fit the context ----------
 
+
 def test_max_tokens_exceeds_context(tmp_path, model_dict, run_dict):
     run_dict["generation"]["max_tokens"] = model_dict["max_context"]
     model_path = write_yaml(tmp_path, "model.yaml", model_dict)
@@ -94,10 +99,12 @@ def test_max_tokens_exceeds_context(tmp_path, model_dict, run_dict):
 
 # ---------- 6. hash is stable and sensitive ----------
 
+
 def test_hash_stable():
     cfg_1 = ExperimentConfig.from_yaml(MODEL_YAML, RUN_YAML)
-    cfg_2 = ExperimentConfig.from_yaml(MODEL_YAML, RUN_YAML)    
+    cfg_2 = ExperimentConfig.from_yaml(MODEL_YAML, RUN_YAML)
     assert cfg_1.config_hash() == cfg_2.config_hash()
+
 
 def test_hash_changes_with_settings(tmp_path, model_dict, run_dict):
     model_path = write_yaml(tmp_path, "model.yaml", model_dict)

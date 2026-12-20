@@ -44,8 +44,7 @@ class PromptBuilder:
         matching what vLLM sends at generation time.
         """
         prompt_tokens = self.tokenizer.apply_chat_template(
-            messages, tokenize=True, add_generation_prompt=True, 
-            return_dict=False
+            messages, tokenize=True, add_generation_prompt=True, return_dict=False
         )
         return len(prompt_tokens)
 

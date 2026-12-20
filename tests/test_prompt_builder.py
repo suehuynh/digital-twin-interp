@@ -19,6 +19,7 @@ QUESTION = "How much do you value privacy online?"
 
 # ---------- fixtures ----------
 
+
 @pytest.fixture(scope="module")
 def cfg() -> ExperimentConfig:
     return ExperimentConfig.from_yaml(MODEL_YAML, RUN_YAML)
@@ -47,12 +48,14 @@ def builder(cfg, tokenizer) -> PromptBuilder:
 
 # ---------- 1. message shape ----------
 
+
 def test_two_messages_system_then_user(builder):
     messages = builder.build_messages(PERSONA, QUESTION)
     assert [m["role"] for m in messages] == ["system", "user"]
 
 
 # ---------- 2. order inside the user message ----------
+
 
 def test_user_content_order(builder, cfg):
     content = builder.build_messages(PERSONA, QUESTION)[1]["content"]
@@ -67,6 +70,7 @@ def test_user_content_order(builder, cfg):
 
 # ---------- 3. length limit ----------
 
+
 def test_too_long_raises(cfg, tokenizer):
     tiny = make_builder(cfg, tokenizer, max_prompt_tokens=10)
     with pytest.raises(ValueError, match="pid_test"):
@@ -79,6 +83,7 @@ def test_within_limit_returns_messages(builder):
 
 
 # ---------- 4. real persona: does it fit? ----------
+
 
 def test_real_persona_fits(cfg, tokenizer, builder):
     persona_text = PersonaLoader(cfg.run.persona).load("pid_1")
