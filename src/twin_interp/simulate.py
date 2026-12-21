@@ -214,11 +214,14 @@ class TwinSimulator:
             "dropped_pids": dropped,
             "n_truncated": sum(out["finish_reason"] == "length" for out in outputs),
         }
+
     def reparse(self, run_dir: Path) -> dict:
         """Re-parse a finished run's raw outputs in place, with no model calls."""
         run_dir = Path(run_dir)
         study = run_dir.parent.name
-        records = [json.loads(line) for line in open(run_dir / "raw_outputs.jsonl", encoding="utf-8")]
+        records = [
+            json.loads(line) for line in open(run_dir / "raw_outputs.jsonl", encoding="utf-8")
+        ]
         by_pid = {r["PID"]: r for r in self.survey_loader.load(study, -1)}
         rows = [by_pid[rec["pid"]] for rec in records]
 
@@ -230,6 +233,7 @@ class TwinSimulator:
         summary["reparsed"] = True
         summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         return summary
+
     def run_study(self, study: str) -> dict:
         """Simulate one study end to end and write its summary."""
         rows, prompts = self.build_prompts(study)

@@ -73,6 +73,7 @@ class QuestionMapper:
         self.n_skipped = 0
         questions = [q for q in self._find_questions(survey_json) if not q.get("is_descriptive")]
         self.question_ids = [q["QuestionID"] for q in questions]
+        self.question_rows = [q.get("Rows") or [] for q in questions]
         self.question_types = [q.get("QuestionType") for q in questions]
 
     @classmethod
@@ -116,36 +117,47 @@ class QuestionMapper:
             )
         return self.question_ids[index]
 
-    def to_import_ids(self, answers: dict) -> dict[str, int]:
+    def to_import_ids(self, answers: dict) -> dict[str, int | str]:
         """Convert {"Q1": {...}, ...} to {import_id: position, ...}.
 
         Single choice: "QID151" -> value.
         Matrix (list of positions): "QID11_1", "QID11_2", ... one per sub-question.
         Uses SelectedByPosition. Unknown keys and malformed answers are
         skipped and counted in n_skipped; the other answers are kept.
+        Text Entry: "QID34_TEXT" -> the answer text.
         """
         result = {}
 
         for local_key, answer in answers.items():
             try:
                 qid = self.qid_for(local_key)
+                index = int(local_key.removeprefix("Q")) - 1
+                if self.question_types[index] == "TE":
+                    text = answer["Answers"]["Text"]
+                    if not isinstance(text, (str, int, float)):
+                        raise TypeError("text answer is not a string or number")
+                    result[f"{qid}_TEXT"] = str(text).strip()
+                    continue
                 position = answer["Answers"]["SelectedByPosition"]
             except (KeyError, TypeError):
                 self.n_skipped += 1
                 continue
 
-            index = int(local_key.removeprefix("Q")) - 1
             is_matrix = self.question_types[index] == "Matrix"
             if is_matrix and not isinstance(position, list):
-                position = [position]          # Llama drops the list for one-row matrices
+                position = [position]  # Llama drops the list for one-row matrices
             elif not is_matrix and isinstance(position, list):
-                if len(position) != 1:         # a single-choice question can't have 2+ answers
+                if len(position) != 1:  # a single-choice question can't have 2+ answers
                     self.n_skipped += 1
                     continue
-                position = position[0]         # Llama wraps single choices as [2]
+                position = position[0]  # Llama wraps single choices as [2]
             if is_matrix:
+                rows = self.question_rows[index]
                 for i, value in enumerate(position, start=1):
-                    result[f"{qid}_{i}"] = value
+                    if len(rows) == len(position):
+                        result[f"{qid}|{rows[i - 1]}"] = value   # match by row text
+                    else:
+                        result[f"{qid}_{i}"] = value             # no row texts: old behavior
             else:
                 result[qid] = position
         return result
@@ -162,7 +174,7 @@ class QualtricsWriter:
     """
 
     N_HEADER_ROWS = 3
-    ANSWER_ID = re.compile(r"QID\d+(_\d+)?")
+    ANSWER_ID = re.compile(r"QID\d+(_\d+)?(_TEXT)?")
 
     def __init__(self, human_csv_path: str | Path) -> None:
         self.raw = pd.read_csv(human_csv_path, header=None, dtype=str, keep_default_na=False)
@@ -171,6 +183,13 @@ class QualtricsWriter:
 
         # import ID -> column position, e.g. "QID151" -> position of column "Q125"
         self.col_for = {iid: pos for pos, iid in enumerate(import_ids) if iid}
+        labels = self.raw.iloc[1].tolist()
+        # (question ID, normalized label) for every matrix-row column, e.g. QID21_117
+        self.matrix_cols = [
+            (iid.rsplit("_", 1)[0], self._normalize(label), pos)
+            for pos, (iid, label) in enumerate(zip(import_ids, labels))
+            if iid and re.fullmatch(r"QID\d+_\d+", iid)
+        ]
         # positions of answer columns, cleared for every participant.
         # Matches QID151 and QID11_1; skips browser metadata such as QID1_BROWSER.
         self.answer_cols = [
@@ -182,7 +201,21 @@ class QualtricsWriter:
         self.row_for = {tid: pos for pos, tid in twin_ids.items()}
 
         self.added: list[int] = []
+    @staticmethod
+    def _normalize(text: str) -> str:
+        """Collapse whitespace so labels and row texts compare reliably."""
+        return " ".join(str(text).split())
 
+    def _column_for(self, key: str) -> int:
+        """Return the column position for an import ID or a 'QID|row text' key."""
+        if "|" not in key:
+            return self.col_for[key]
+        qid, row_text = key.split("|", 1)
+        suffix = " - " + self._normalize(row_text)
+        matches = [pos for q, label, pos in self.matrix_cols if q == qid and label.endswith(suffix)]
+        if len(matches) != 1:
+            raise KeyError(f"{key!r} matched {len(matches)} columns")
+        return matches[0]
     @staticmethod
     def _import_id(cell: str) -> str | None:
         """Return the ImportId from a third-header-row cell, or None if it has none."""
@@ -195,7 +228,7 @@ class QualtricsWriter:
         """Convert "pid_1" to "1", the TWIN_ID used in the CSV (kept as a string)."""
         return pid.removeprefix("pid_")
 
-    def add_participant(self, pid: str, answers_by_import_id: dict[str, int]) -> None:
+    def add_participant(self, pid: str, answers_by_import_id: dict[str, int | str]) -> None:
         """Clear this participant's answer cells, then fill in the model's answers."""
         twin_id = self.twin_id_from_pid(pid)
         if twin_id not in self.row_for:
@@ -204,10 +237,12 @@ class QualtricsWriter:
 
         self.raw.iloc[row, self.answer_cols] = ""
 
-        for import_id, value in answers_by_import_id.items():
-            if import_id not in self.col_for:
-                raise KeyError(f"{pid}: import ID {import_id} has no column in the CSV")
-            self.raw.iloc[row, self.col_for[import_id]] = str(value)
+        for key, value in answers_by_import_id.items():
+            try:
+                col = self._column_for(key)
+            except KeyError as err:
+                raise KeyError(f"{pid}: {key!r} has no column in the CSV ({err})") from err
+            self.raw.iloc[row, col] = str(value)
 
         self.added.append(row)
 

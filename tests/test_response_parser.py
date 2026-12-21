@@ -14,10 +14,6 @@ import pytest
 
 from twin_interp.data.response_parser import AnswerExtractor, QualtricsWriter, QuestionMapper
 
-HUMAN_CSV = Path(
-    "external/twin-mega-study/results/privacy/persona_summary_2025-08-01/"
-    "consolidated_original_answers_values.csv.gz"
-)
 
 ANSWER = {"Q1": {"Question Type": "Single Choice", "Answers": {"SelectedByPosition": 3}}}
 ANSWER_JSON = json.dumps(ANSWER)
@@ -146,6 +142,7 @@ def test_to_import_ids_matrix_given_as_plain_number(mapper):
     """Llama sometimes answers a one-row matrix with 6 instead of [6]."""
     assert mapper.to_import_ids({"Q1": answer(6)}) == {"QID1217928562_1": 6}
 
+
 def test_to_import_ids_single_choice_given_as_list(mapper):
     """Llama sometimes answers a single choice with [2] instead of 2."""
     assert mapper.to_import_ids({"Q2": answer([2])}) == {"QID151": 2}
@@ -154,6 +151,20 @@ def test_to_import_ids_single_choice_given_as_list(mapper):
 def test_to_import_ids_single_choice_with_two_answers_is_skipped(mapper):
     assert mapper.to_import_ids({"Q2": answer([2, 3])}) == {}
     assert mapper.n_skipped == 1
+
+
+def test_to_import_ids_text_entry():
+    survey = {"Elements": [{"Questions": [{"QuestionID": "QID34", "QuestionType": "TE"}]}]}
+    mapper = QuestionMapper(survey)
+    assert mapper.to_import_ids({"Q1": {"Answers": {"Text": " -3 "}}}) == {"QID34_TEXT": "-3"}
+
+
+def test_to_import_ids_text_entry_missing_text_is_skipped():
+    survey = {"Elements": [{"Questions": [{"QuestionID": "QID34", "QuestionType": "TE"}]}]}
+    mapper = QuestionMapper(survey)
+    assert mapper.to_import_ids({"Q1": {"Answers": {}}}) == {}
+    assert mapper.n_skipped == 1
+
 
 # =====================================================================
 # QualtricsWriter (on a tiny hand-made CSV)
@@ -242,18 +253,34 @@ def test_writer_unknown_import_id_raises(tmp_path):
 # End to end on real data: human answers -> mapper -> writer == human CSV
 # =====================================================================
 
+# Columns where Qualtrics stored recode values instead of positions.
+# None of them is used by that study's scoring script (checked 2026-12-21).
+# Columns the round trip cannot reproduce. None is used by that study's
+# scoring script (checked 2026-12-21).
+#   recode: Qualtrics stored a recode value instead of the option position
+#   other-text: free text typed into an "Other, please specify" box
+KNOWN_EXCEPTIONS = {
+    "affective_priming": {"Q62"},                                   # recode (consent)
+    "quantitative_intuition": {"Q28", "Q29", "Q28_27_TEXT"},        # recode x2, other-text
+}
 
-@pytest.mark.skipif(not HUMAN_CSV.exists(), reason="authors' results not available")
-def test_real_human_csv_round_trip(tmp_path):
-    """Feed every privacy participant's HUMAN answers through the pipeline.
+@pytest.mark.parametrize(
+    "study", ["privacy", "quantitative_intuition", "affective_priming", "preference_redistribution"]
+)
+def test_real_human_csv_round_trip(tmp_path, study):
+    """Feed every participant's HUMAN answers through the pipeline.
 
     If the mapper, the position assumption and the writer are all correct,
     the written file reproduces the human answer columns exactly.
     """
     from twin_interp.data.loaders import SurveyLoader
 
-    rows = SurveyLoader("LLM-Digital-Twin/Twin-2K-500-Mega-Study").load("privacy", -1)
-    writer = QualtricsWriter(HUMAN_CSV)
+    human_csv = Path(
+        f"external/twin-mega-study/results/{study}/persona_summary_2025-08-01/"
+        "consolidated_original_answers_values.csv.gz"
+    )
+    rows = SurveyLoader("LLM-Digital-Twin/Twin-2K-500-Mega-Study").load(study, -1)
+    writer = QualtricsWriter(human_csv)
 
     for row in rows:
         mapper = QuestionMapper.from_row(row)
@@ -268,15 +295,18 @@ def test_real_human_csv_round_trip(tmp_path):
     writer.write(out)
 
     written = read_written(out).set_index("TWIN_ID")
-    human = pd.read_csv(HUMAN_CSV, skiprows=[1, 2], dtype=str, keep_default_na=False).set_index(
+    human = pd.read_csv(human_csv, skiprows=[1, 2], dtype=str, keep_default_na=False).set_index(
         "TWIN_ID"
     )
     codes = writer.raw.iloc[0].tolist()
-    answer_columns = [codes[c] for c in writer.answer_cols]
+    excluded = KNOWN_EXCEPTIONS.get(study, set())
+    answer_columns = [codes[c] for c in writer.answer_cols if codes[c] not in excluded]
 
     assert len(written) == len(rows)
 
-    def as_numbers(df: pd.DataFrame) -> pd.DataFrame:
-        return df[answer_columns].replace("", "nan").astype(float)
+    def as_text(df: pd.DataFrame) -> pd.DataFrame:
+        return df[answer_columns].apply(
+            lambda col: col.astype(str).str.strip().str.removesuffix(".0")
+        )
 
-    pd.testing.assert_frame_equal(as_numbers(written.loc[human.index]), as_numbers(human))
+    pd.testing.assert_frame_equal(as_text(written.loc[human.index]), as_text(human))
