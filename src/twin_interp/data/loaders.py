@@ -34,7 +34,7 @@ class PersonaLoader:
         if self.variant == "demographics":
             raise NotImplementedError(f"variant '{self.variant}' not built yet")
         elif self.variant == "empty":
-            raise NotImplementedError(f"variant '{self.variant}' not built yet")
+            return ""
         else:
             if not path.exists():
                 raise FileNotFoundError(f"No persona for {pid} at {path}")

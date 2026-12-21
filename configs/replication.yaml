@@ -1,5 +1,5 @@
 run_name: llama8b_full_persona_t07
-studies: [privacy]            # start with 1; expand to all 19 later
+studies: [privacy, quantitative_intuition, affective_priming, preference_redistribution]
 n_participants: 5             # smoke test; -1 = all
 persona:
   variant: full               # full | summary | demographics | empty

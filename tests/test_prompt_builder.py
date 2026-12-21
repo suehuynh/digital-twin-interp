@@ -82,7 +82,7 @@ def test_within_limit_returns_messages(builder):
     assert len(messages) == 2
 
 
-# ---------- 4. real persona: does it fit? ----------
+# ---------- 4. real persona ----------
 
 
 def test_real_persona_fits(cfg, tokenizer, builder):
@@ -93,3 +93,15 @@ def test_real_persona_fits(cfg, tokenizer, builder):
     print(f"\npid_1 privacy prompt: {n_tokens} tokens (limit {cfg.max_prompt_tokens})")
 
     assert n_tokens <= cfg.max_prompt_tokens
+
+
+# ---------- 5. empty persona ----------
+def test_empty_persona_has_no_header(builder, cfg):
+    content = builder.build_messages("", QUESTION)[1]["content"]
+    assert cfg.run.persona.header not in content
+    assert content == cfg.run.persona.separator + QUESTION
+
+
+def test_empty_persona_keeps_system_instruction(builder, cfg):
+    messages = builder.build_messages("", QUESTION)
+    assert messages[0]["content"] == cfg.run.system_instruction

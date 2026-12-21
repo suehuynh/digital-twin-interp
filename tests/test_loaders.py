@@ -55,10 +55,16 @@ def test_persona_missing_pid_raises(persona_loader):
 
 def test_persona_unbuilt_variant_raises(run_config):
     data = run_config.persona.model_dump()
-    data["variant"] = "empty"
+    data["variant"] = "demographics"
     loader = PersonaLoader(PersonaConfig(**data))
     with pytest.raises(NotImplementedError):
         loader.load("pid_1")
+
+
+def test_persona_empty_variant_returns_empty_text(run_config):
+    data = run_config.persona.model_dump()
+    data["variant"] = "empty"
+    assert PersonaLoader(PersonaConfig(**data)).load("pid_1") == ""
 
 
 # ---------- SurveyLoader ----------

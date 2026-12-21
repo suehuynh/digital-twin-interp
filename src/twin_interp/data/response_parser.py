@@ -155,9 +155,9 @@ class QuestionMapper:
                 rows = self.question_rows[index]
                 for i, value in enumerate(position, start=1):
                     if len(rows) == len(position):
-                        result[f"{qid}|{rows[i - 1]}"] = value   # match by row text
+                        result[f"{qid}|{rows[i - 1]}"] = value  # match by row text
                     else:
-                        result[f"{qid}_{i}"] = value             # no row texts: old behavior
+                        result[f"{qid}_{i}"] = value  # no row texts: old behavior
             else:
                 result[qid] = position
         return result
@@ -201,6 +201,7 @@ class QualtricsWriter:
         self.row_for = {tid: pos for pos, tid in twin_ids.items()}
 
         self.added: list[int] = []
+
     @staticmethod
     def _normalize(text: str) -> str:
         """Collapse whitespace so labels and row texts compare reliably."""
@@ -216,6 +217,7 @@ class QualtricsWriter:
         if len(matches) != 1:
             raise KeyError(f"{key!r} matched {len(matches)} columns")
         return matches[0]
+
     @staticmethod
     def _import_id(cell: str) -> str | None:
         """Return the ImportId from a third-header-row cell, or None if it has none."""

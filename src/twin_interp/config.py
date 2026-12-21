@@ -54,10 +54,17 @@ class PersonaConfig(StrictModel):
     """
 
     variant: PersonaVariant
-    text_dir: Path
     header: str
     separator: str
-    file_pattern: str
+    text_dir: Path | None = None
+    file_pattern: str | None = None
+
+    @model_validator(mode="after")
+    def check_files_given(self) -> PersonaConfig:
+        """Every variant except 'empty' must say where its persona files are."""
+        if self.variant != "empty" and (self.text_dir is None or self.file_pattern is None):
+            raise ValueError(f"persona variant '{self.variant}' needs text_dir and file_pattern")
+        return self
 
 
 class GenerationConfig(StrictModel):

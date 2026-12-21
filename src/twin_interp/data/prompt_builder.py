@@ -28,10 +28,17 @@ class PromptBuilder:
         self.max_prompt_tokens = max_prompt_tokens
 
     def build_messages(self, persona_text: str, survey_text: str) -> list[dict]:
-        """Return chat messages: system instruction, then persona + question."""
-        user_content = (
-            self.persona.header + persona_text + "\n" + self.persona.separator + survey_text
-        )
+        """Return chat messages: system instruction, then persona + question.
+
+        With an empty persona (variant "empty"), the persona block is left out
+        and the user message is separator + survey text (see DECISIONS D24).
+        """
+        if persona_text.strip():
+            user_content = (
+                self.persona.header + persona_text + "\n" + self.persona.separator + survey_text
+            )
+        else:
+            user_content = self.persona.separator + survey_text
         return [
             {"role": "system", "content": self.system_instruction},
             {"role": "user", "content": user_content},

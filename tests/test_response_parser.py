@@ -260,9 +260,10 @@ def test_writer_unknown_import_id_raises(tmp_path):
 #   recode: Qualtrics stored a recode value instead of the option position
 #   other-text: free text typed into an "Other, please specify" box
 KNOWN_EXCEPTIONS = {
-    "affective_priming": {"Q62"},                                   # recode (consent)
-    "quantitative_intuition": {"Q28", "Q29", "Q28_27_TEXT"},        # recode x2, other-text
+    "affective_priming": {"Q62"},  # recode (consent)
+    "quantitative_intuition": {"Q28", "Q29", "Q28_27_TEXT"},  # recode x2, other-text
 }
+
 
 @pytest.mark.parametrize(
     "study", ["privacy", "quantitative_intuition", "affective_priming", "preference_redistribution"]
