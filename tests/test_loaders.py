@@ -68,7 +68,7 @@ def test_persona_empty_variant_returns_empty_text(run_config):
 
 def test_persona_empty_variant_returns_empty_text(run_config):
     data = run_config.persona.model_dump()
-    data.update(variant="empty", text_dir=None, file_pattern=None)   # like replication_empty.yaml
+    data.update(variant="empty", text_dir=None, file_pattern=None)
     assert PersonaLoader(PersonaConfig(**data)).load("pid_1") == ""
 
 # ---------- SurveyLoader ----------

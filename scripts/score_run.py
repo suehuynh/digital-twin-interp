@@ -15,6 +15,8 @@ import argparse
 import subprocess
 import sys
 from pathlib import Path
+import gzip
+import shutil
 
 import pandas as pd
 
@@ -53,6 +55,17 @@ def headline(table_path: Path, label: str) -> pd.DataFrame:
     out.insert(0, "spec", label)
     return out
 
+def stage_study_level_files(study: str, run_dir: Path) -> None:
+    """Copy the authors' study-level human files (unzipped) next to our run folders.
+
+    Some studies' scorers read '<study> human data ... .csv' from the study folder,
+    one level above the run folder.
+    """
+    for gz in (RESULTS_DIR / study).glob("*human data*.csv.gz"):
+        target = run_dir.parent / gz.name.removesuffix(".gz")
+        if not target.exists():
+            with gzip.open(gz, "rb") as src, open(target, "wb") as dst:
+                shutil.copyfileobj(src, dst)
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -62,6 +75,7 @@ def main() -> None:
 
     run_dir = args.run_dir
     study = run_dir.parent.name
+    stage_study_level_files(study, run_dir)
     run_authors_scoring(study, run_dir)
 
     rows = [headline(run_dir / "meta analysis.csv", f"OURS: {run_dir.name}")]
@@ -78,6 +92,6 @@ def main() -> None:
     summary.to_csv(run_dir / "score_summary.csv", index=False)
     print(f"\nSaved {run_dir / 'score_summary.csv'}")
 
-
+                
 if __name__ == "__main__":
     main()
