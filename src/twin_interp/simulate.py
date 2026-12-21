@@ -29,7 +29,7 @@ from twin_interp.data.response_parser import AnswerExtractor, QualtricsWriter, Q
 HUMAN_FILENAME = "consolidated_original_answers_values.csv"
 TWIN_FILENAME = "consolidated_llm_values.csv"
 GPU_MEMORY_UTILIZATION = 0.90
-MAX_RETRIES = 3
+MAX_RETRIES = 10
 
 
 class TwinSimulator:
