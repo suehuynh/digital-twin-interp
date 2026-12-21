@@ -53,6 +53,7 @@ def answer(position):
 # AnswerExtractor
 # =====================================================================
 
+
 @pytest.mark.parametrize(
     "raw_text",
     [
@@ -90,6 +91,7 @@ def test_failure_rate():
 # =====================================================================
 # QuestionMapper
 # =====================================================================
+
 
 @pytest.fixture
 def mapper() -> QuestionMapper:
@@ -131,10 +133,10 @@ def test_to_import_ids_matrix_with_several_rows(mapper):
 
 def test_to_import_ids_skips_bad_entries_and_keeps_good_ones(mapper):
     answers = {
-        "Q1": answer([6]),                 # good
-        "Q9": answer(1),                   # out of range
-        "Q2": {"Answers": {}},             # missing SelectedByPosition
-        "Q3": "oops",                      # not a dict
+        "Q1": answer([6]),  # good
+        "Q9": answer(1),  # out of range
+        "Q2": {"Answers": {}},  # missing SelectedByPosition
+        "Q3": "oops",  # not a dict
     }
     assert mapper.to_import_ids(answers) == {"QID1217928562_1": 6}
     assert mapper.n_skipped == 3
@@ -143,6 +145,7 @@ def test_to_import_ids_skips_bad_entries_and_keeps_good_ones(mapper):
 # =====================================================================
 # QualtricsWriter (on a tiny hand-made CSV)
 # =====================================================================
+
 
 def make_csv(folder: Path) -> Path:
     """Write a 3-header-row Qualtrics-style CSV with two participants."""
@@ -182,14 +185,14 @@ def test_writer_maps_import_ids_to_columns(tmp_path):
 
 def test_writer_fills_answers_and_clears_the_rest(tmp_path):
     writer = QualtricsWriter(make_csv(tmp_path))
-    writer.add_participant("pid_1", {"QID151": 4})      # privacy scale not answered
+    writer.add_participant("pid_1", {"QID151": 4})  # privacy scale not answered
     out = tmp_path / "consolidated_llm_values.csv"
     writer.write(out)
 
     row = read_written(out).iloc[0]
     assert row["Q125"] == "4"
-    assert row["Q2_1"] == ""          # human's "5" must not leak into the twin row
-    assert row["Group"] == "NANT"     # metadata kept
+    assert row["Q2_1"] == ""  # human's "5" must not leak into the twin row
+    assert row["Group"] == "NANT"  # metadata kept
     assert row["Q1_Browser"] == "Edge"
 
 
@@ -226,6 +229,7 @@ def test_writer_unknown_import_id_raises(tmp_path):
 # End to end on real data: human answers -> mapper -> writer == human CSV
 # =====================================================================
 
+
 @pytest.mark.skipif(not HUMAN_CSV.exists(), reason="authors' results not available")
 def test_real_human_csv_round_trip(tmp_path):
     """Feed every privacy participant's HUMAN answers through the pipeline.
@@ -241,7 +245,9 @@ def test_real_human_csv_round_trip(tmp_path):
     for row in rows:
         mapper = QuestionMapper.from_row(row)
         survey = json.loads(row["survey_json_with_human_response"])
-        answerable = [q for q in QuestionMapper._find_questions(survey) if not q.get("is_descriptive")]
+        answerable = [
+            q for q in QuestionMapper._find_questions(survey) if not q.get("is_descriptive")
+        ]
         as_model_output = {f"Q{i}": {"Answers": q["Answers"]} for i, q in enumerate(answerable, 1)}
         writer.add_participant(row["PID"], mapper.to_import_ids(as_model_output))
 
@@ -249,12 +255,20 @@ def test_real_human_csv_round_trip(tmp_path):
     writer.write(out)
 
     written = read_written(out).set_index("TWIN_ID")
-    human = pd.read_csv(HUMAN_CSV, skiprows=[1, 2], dtype=str, keep_default_na=False).set_index("TWIN_ID")
+    human = pd.read_csv(HUMAN_CSV, skiprows=[1, 2], dtype=str, keep_default_na=False).set_index(
+        "TWIN_ID"
+    )
     codes = writer.raw.iloc[0].tolist()
     answer_columns = [codes[c] for c in writer.answer_cols]
 
     assert len(written) == len(rows)
+
     def as_numbers(df: pd.DataFrame) -> pd.DataFrame:
         return df[answer_columns].replace("", "nan").astype(float)
 
     pd.testing.assert_frame_equal(as_numbers(written.loc[human.index]), as_numbers(human))
+
+
+def test_to_import_ids_matrix_given_as_plain_number(mapper):
+    """Llama sometimes answers a one-row matrix with 6 instead of [6]."""
+    assert mapper.to_import_ids({"Q1": answer(6)}) == {"QID1217928562_1": 6}

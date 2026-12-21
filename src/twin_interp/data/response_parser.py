@@ -70,8 +70,10 @@ class QuestionMapper:
     """
 
     def __init__(self, survey_json: dict) -> None:
-        self.question_ids = self._answerable_question_ids(survey_json)
         self.n_skipped = 0
+        questions = [q for q in self._find_questions(survey_json) if not q.get("is_descriptive")]
+        self.question_ids = [q["QuestionID"] for q in questions]
+        self.question_types = [q.get("QuestionType") for q in questions]
 
     @classmethod
     def from_row(cls, row: dict) -> QuestionMapper:
@@ -123,14 +125,18 @@ class QuestionMapper:
         skipped and counted in n_skipped; the other answers are kept.
         """
         result = {}
+
         for local_key, answer in answers.items():
             try:
                 qid = self.qid_for(local_key)
                 position = answer["Answers"]["SelectedByPosition"]
-            except (KeyError, TypeError) as err:
-                print("skipped because:", repr(err))
+            except (KeyError, TypeError):
                 self.n_skipped += 1
                 continue
+
+            index = int(local_key.removeprefix("Q")) - 1
+            if self.question_types[index] == "Matrix" and not isinstance(position, list):
+                position = [position]  # Llama drops the list for one-row matrices
 
             if isinstance(position, list):
                 for i, value in enumerate(position, start=1):
@@ -206,7 +212,3 @@ class QualtricsWriter:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         rows = list(range(self.N_HEADER_ROWS)) + self.added
         self.raw.iloc[rows].to_csv(output_path, header=False, index=False)
-
-
-m = QuestionMapper({"Elements": [{"Questions": [{"QuestionID": "QID151"}]}]})
-print(m.to_import_ids({"Q1": {"Answers": {"SelectedByPosition": 2}}}), m.n_skipped)

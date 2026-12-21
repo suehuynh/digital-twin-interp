@@ -177,6 +177,17 @@ class TwinSimulator:
 
     def parse_and_write(self, study: str, rows: list[dict], outputs: list[dict]) -> dict:
         """Write usable twin answers, copy the human CSV, and return counts."""
+        for row, out in zip(rows, outputs, strict=True):
+            by_import_id = self.parse_one(row, out["text"], extractor)
+            if by_import_id is None:
+                dropped.append(row["PID"])
+                continue
+            try:
+                writer.add_participant(row["PID"], by_import_id)
+            except KeyError as err:
+                print(f"  dropping {row['PID']}: {err}")
+                dropped.append(row["PID"])
+
         out_dir = self.study_dir(study)
         out_dir.mkdir(parents=True, exist_ok=True)
 
