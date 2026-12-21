@@ -29,8 +29,14 @@ class PersonaLoader:
         return self.text_dir / filename  # Path / str -> Path
 
     def load(self, pid: str) -> str:
-        """Return the persona text for one participant."""
+        """Return the persona text for one participant ("" for the empty variant)."""
+        if self.variant == "empty":
+            return ""
+        if self.variant == "demographics":
+            raise NotImplementedError("variant 'demographics' not built yet")
+
         path = self.path_for(pid)
+        
         if self.variant == "demographics":
             raise NotImplementedError(f"variant '{self.variant}' not built yet")
         elif self.variant == "empty":
