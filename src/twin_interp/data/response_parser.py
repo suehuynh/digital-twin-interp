@@ -135,10 +135,15 @@ class QuestionMapper:
                 continue
 
             index = int(local_key.removeprefix("Q")) - 1
-            if self.question_types[index] == "Matrix" and not isinstance(position, list):
-                position = [position]  # Llama drops the list for one-row matrices
-
-            if isinstance(position, list):
+            is_matrix = self.question_types[index] == "Matrix"
+            if is_matrix and not isinstance(position, list):
+                position = [position]          # Llama drops the list for one-row matrices
+            elif not is_matrix and isinstance(position, list):
+                if len(position) != 1:         # a single-choice question can't have 2+ answers
+                    self.n_skipped += 1
+                    continue
+                position = position[0]         # Llama wraps single choices as [2]
+            if is_matrix:
                 for i, value in enumerate(position, start=1):
                     result[f"{qid}_{i}"] = value
             else:

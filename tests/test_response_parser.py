@@ -142,6 +142,19 @@ def test_to_import_ids_skips_bad_entries_and_keeps_good_ones(mapper):
     assert mapper.n_skipped == 3
 
 
+def test_to_import_ids_matrix_given_as_plain_number(mapper):
+    """Llama sometimes answers a one-row matrix with 6 instead of [6]."""
+    assert mapper.to_import_ids({"Q1": answer(6)}) == {"QID1217928562_1": 6}
+
+def test_to_import_ids_single_choice_given_as_list(mapper):
+    """Llama sometimes answers a single choice with [2] instead of 2."""
+    assert mapper.to_import_ids({"Q2": answer([2])}) == {"QID151": 2}
+
+
+def test_to_import_ids_single_choice_with_two_answers_is_skipped(mapper):
+    assert mapper.to_import_ids({"Q2": answer([2, 3])}) == {}
+    assert mapper.n_skipped == 1
+
 # =====================================================================
 # QualtricsWriter (on a tiny hand-made CSV)
 # =====================================================================
@@ -267,8 +280,3 @@ def test_real_human_csv_round_trip(tmp_path):
         return df[answer_columns].replace("", "nan").astype(float)
 
     pd.testing.assert_frame_equal(as_numbers(written.loc[human.index]), as_numbers(human))
-
-
-def test_to_import_ids_matrix_given_as_plain_number(mapper):
-    """Llama sometimes answers a one-row matrix with 6 instead of [6]."""
-    assert mapper.to_import_ids({"Q1": answer(6)}) == {"QID1217928562_1": 6}

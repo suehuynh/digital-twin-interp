@@ -175,10 +175,12 @@ class TwinSimulator:
                 )
         return path
 
-    def parse_and_write(self, study: str, rows: list[dict], outputs: list[dict]) -> dict:
+    def parse_and_write(
+        self, study: str, rows: list[dict], outputs: list[dict], out_dir: Path | None = None
+    ) -> dict:
         """Write usable twin answers, copy the human CSV, and return counts."""
         # 1. Set up
-        out_dir = self.study_dir(study)
+        out_dir = out_dir or self.study_dir(study)
         out_dir.mkdir(parents=True, exist_ok=True)
         extractor = AnswerExtractor()
         writer = QualtricsWriter(self.human_csv_source(study))
@@ -212,7 +214,22 @@ class TwinSimulator:
             "dropped_pids": dropped,
             "n_truncated": sum(out["finish_reason"] == "length" for out in outputs),
         }
+    def reparse(self, run_dir: Path) -> dict:
+        """Re-parse a finished run's raw outputs in place, with no model calls."""
+        run_dir = Path(run_dir)
+        study = run_dir.parent.name
+        records = [json.loads(line) for line in open(run_dir / "raw_outputs.jsonl", encoding="utf-8")]
+        by_pid = {r["PID"]: r for r in self.survey_loader.load(study, -1)}
+        rows = [by_pid[rec["pid"]] for rec in records]
 
+        counts = self.parse_and_write(study, rows, records, out_dir=run_dir)
+
+        summary_path = run_dir / "run_summary.json"
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        summary.update(counts)
+        summary["reparsed"] = True
+        summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        return summary
     def run_study(self, study: str) -> dict:
         """Simulate one study end to end and write its summary."""
         rows, prompts = self.build_prompts(study)
@@ -252,10 +269,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run digital-twin simulations.")
     parser.add_argument("--model", required=True, help="Path to configs/models/<model>.yaml")
     parser.add_argument("--run", required=True, help="Path to configs/<run>.yaml")
+    parser.add_argument("--reparse", type=Path, help="Re-parse an existing run folder (no GPU)")
     args = parser.parse_args()
 
     cfg = ExperimentConfig.from_yaml(args.model, args.run)
-    TwinSimulator(cfg).run()
+    sim = TwinSimulator(cfg)
+    if args.reparse:
+        s = sim.reparse(args.reparse)
+        print(f"reparsed: written {s['n_written']}/{s['n_participants']}, dropped {s['n_dropped']}")
+    else:
+        sim.run()
 
 
 if __name__ == "__main__":
