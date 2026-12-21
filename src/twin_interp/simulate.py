@@ -177,6 +177,14 @@ class TwinSimulator:
 
     def parse_and_write(self, study: str, rows: list[dict], outputs: list[dict]) -> dict:
         """Write usable twin answers, copy the human CSV, and return counts."""
+        # 1. Set up
+        out_dir = self.study_dir(study)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        extractor = AnswerExtractor()
+        writer = QualtricsWriter(self.human_csv_source(study))
+        dropped = []
+
+        # 2. Parse each participant
         for row, out in zip(rows, outputs, strict=True):
             by_import_id = self.parse_one(row, out["text"], extractor)
             if by_import_id is None:
@@ -188,20 +196,7 @@ class TwinSimulator:
                 print(f"  dropping {row['PID']}: {err}")
                 dropped.append(row["PID"])
 
-        out_dir = self.study_dir(study)
-        out_dir.mkdir(parents=True, exist_ok=True)
-
-        extractor = AnswerExtractor()
-        writer = QualtricsWriter(self.human_csv_source(study))
-        dropped = []
-
-        for row, out in zip(rows, outputs, strict=True):
-            by_import_id = self.parse_one(row, out["text"], extractor)
-            if by_import_id is None:
-                dropped.append(row["PID"])
-                continue
-            writer.add_participant(row["PID"], by_import_id)
-
+        # 3. Save files
         writer.write(out_dir / TWIN_FILENAME)
         with (
             gzip.open(self.human_csv_source(study), "rb") as src,
@@ -209,6 +204,7 @@ class TwinSimulator:
         ):
             shutil.copyfileobj(src, dst)
 
+        # 4. Report
         return {
             "n_participants": len(rows),
             "n_written": len(rows) - len(dropped),
