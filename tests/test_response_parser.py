@@ -165,6 +165,12 @@ def test_to_import_ids_text_entry_missing_text_is_skipped():
     assert mapper.to_import_ids({"Q1": {"Answers": {}}}) == {}
     assert mapper.n_skipped == 1
 
+def test_to_import_ids_matrix_wrong_length_is_skipped():
+    survey = {"Elements": [{"Questions": [
+        {"QuestionID": "QID21", "QuestionType": "Matrix", "Rows": ["a", "b", "c"]}]}]}
+    mapper = QuestionMapper(survey)
+    assert mapper.to_import_ids({"Q1": {"Answers": {"SelectedByPosition": [1, 2]}}}) == {}
+    assert mapper.n_skipped == 1
 
 # =====================================================================
 # QualtricsWriter (on a tiny hand-made CSV)

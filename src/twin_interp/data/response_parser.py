@@ -118,13 +118,14 @@ class QuestionMapper:
         return self.question_ids[index]
 
     def to_import_ids(self, answers: dict) -> dict[str, int | str]:
-        """Convert {"Q1": {...}, ...} to {import_id: position, ...}.
+        """Convert {"Q1": {...}, ...} to {import_id: value, ...}.
 
-        Single choice: "QID151" -> value.
-        Matrix (list of positions): "QID11_1", "QID11_2", ... one per sub-question.
-        Uses SelectedByPosition. Unknown keys and malformed answers are
-        skipped and counted in n_skipped; the other answers are kept.
+        Single choice: "QID151" -> position.
+        Matrix: "QID|row text" per row when the survey lists Rows (else "QID_i").
+            A matrix answer with the wrong number of rows is skipped as malformed.
         Text Entry: "QID34_TEXT" -> the answer text.
+        Unknown keys and malformed answers are skipped and counted in n_skipped;
+        the other answers are kept.
         """
         result = {}
 
@@ -144,22 +145,28 @@ class QuestionMapper:
                 continue
 
             is_matrix = self.question_types[index] == "Matrix"
+
+            # 1. Fix the shape: the question type decides, not Llama's formatting
             if is_matrix and not isinstance(position, list):
-                position = [position]  # Llama drops the list for one-row matrices
+                position = [position]              # Llama drops the list for one-row matrices
             elif not is_matrix and isinstance(position, list):
-                if len(position) != 1:  # a single-choice question can't have 2+ answers
+                if len(position) != 1:             # a single choice can't have 2+ answers
                     self.n_skipped += 1
                     continue
-                position = position[0]  # Llama wraps single choices as [2]
+                position = position[0]             # Llama wraps single choices as [2]
+
+            # 2. Save the answer
             if is_matrix:
                 rows = self.question_rows[index]
+                if rows and len(rows) != len(position):
+                    self.n_skipped += 1            # wrong number of row answers: unusable
+                    continue
                 for i, value in enumerate(position, start=1):
-                    if len(rows) == len(position):
-                        result[f"{qid}|{rows[i - 1]}"] = value  # match by row text
-                    else:
-                        result[f"{qid}_{i}"] = value  # no row texts: old behavior
+                    key = f"{qid}|{rows[i - 1]}" if rows else f"{qid}_{i}"
+                    result[key] = value
             else:
-                result[qid] = position
+                result[qid] = position             # single choice
+
         return result
 
 
