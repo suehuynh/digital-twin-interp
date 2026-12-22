@@ -36,7 +36,7 @@ class PersonaLoader:
             raise NotImplementedError("variant 'demographics' not built yet")
 
         path = self.path_for(pid)
-        
+
         if self.variant == "demographics":
             raise NotImplementedError(f"variant '{self.variant}' not built yet")
         elif self.variant == "empty":

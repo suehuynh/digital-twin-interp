@@ -75,6 +75,7 @@ class QuestionMapper:
         self.question_ids = [q["QuestionID"] for q in questions]
         self.question_rows = [q.get("Rows") or [] for q in questions]
         self.question_types = [q.get("QuestionType") for q in questions]
+        self.question_options = [q.get("Options") or q.get("Columns") or [] for q in questions]
 
     @classmethod
     def from_row(cls, row: dict) -> QuestionMapper:
@@ -117,7 +118,7 @@ class QuestionMapper:
             )
         return self.question_ids[index]
 
-    def to_import_ids(self, answers: dict) -> dict[str, int | str]:
+    def to_import_ids(self, answers: dict, as_labels: bool = False) -> dict[str, int | str]:
         """Convert {"Q1": {...}, ...} to {import_id: value, ...}.
 
         Single choice: "QID151" -> position.
@@ -148,24 +149,34 @@ class QuestionMapper:
 
             # 1. Fix the shape: the question type decides, not Llama's formatting
             if is_matrix and not isinstance(position, list):
-                position = [position]              # Llama drops the list for one-row matrices
+                position = [position]  # Llama drops the list for one-row matrices
             elif not is_matrix and isinstance(position, list):
-                if len(position) != 1:             # a single choice can't have 2+ answers
+                if len(position) != 1:  # a single choice can't have 2+ answers
                     self.n_skipped += 1
                     continue
-                position = position[0]             # Llama wraps single choices as [2]
+                position = position[0]  # Llama wraps single choices as [2]
 
+            if as_labels:
+                options = self.question_options[index]
+                positions = position if is_matrix else [position]
+                if not options or any(
+                    not (isinstance(p, int) and 1 <= p <= len(options)) for p in positions
+                ):
+                    self.n_skipped += 1  # position outside the option list
+                    continue
+                labels = [options[p - 1] for p in positions]
+                position = labels if is_matrix else labels[0]
             # 2. Save the answer
             if is_matrix:
                 rows = self.question_rows[index]
                 if rows and len(rows) != len(position):
-                    self.n_skipped += 1            # wrong number of row answers: unusable
+                    self.n_skipped += 1  # wrong number of row answers: unusable
                     continue
                 for i, value in enumerate(position, start=1):
                     key = f"{qid}|{rows[i - 1]}" if rows else f"{qid}_{i}"
                     result[key] = value
             else:
-                result[qid] = position             # single choice
+                result[qid] = position  # single choice
 
         return result
 

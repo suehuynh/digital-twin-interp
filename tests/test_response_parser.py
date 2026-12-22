@@ -165,12 +165,53 @@ def test_to_import_ids_text_entry_missing_text_is_skipped():
     assert mapper.to_import_ids({"Q1": {"Answers": {}}}) == {}
     assert mapper.n_skipped == 1
 
+
 def test_to_import_ids_matrix_wrong_length_is_skipped():
-    survey = {"Elements": [{"Questions": [
-        {"QuestionID": "QID21", "QuestionType": "Matrix", "Rows": ["a", "b", "c"]}]}]}
+    survey = {
+        "Elements": [
+            {
+                "Questions": [
+                    {"QuestionID": "QID21", "QuestionType": "Matrix", "Rows": ["a", "b", "c"]}
+                ]
+            }
+        ]
+    }
     mapper = QuestionMapper(survey)
     assert mapper.to_import_ids({"Q1": {"Answers": {"SelectedByPosition": [1, 2]}}}) == {}
     assert mapper.n_skipped == 1
+
+
+def test_to_import_ids_as_labels():
+    survey = {
+        "Elements": [
+            {
+                "Questions": [
+                    {
+                        "QuestionID": "QID151",
+                        "QuestionType": "MC",
+                        "Options": ["low", "mid", "high"],
+                    },
+                    {
+                        "QuestionID": "QID21",
+                        "QuestionType": "Matrix",
+                        "Rows": ["r1", "r2"],
+                        "Columns": ["disagree", "neutral", "agree"],
+                    },
+                ]
+            }
+        ]
+    }
+    m = QuestionMapper(survey)
+    answers = {
+        "Q1": {"Answers": {"SelectedByPosition": 3}},
+        "Q2": {"Answers": {"SelectedByPosition": [1, 3]}},
+    }
+    assert m.to_import_ids(answers, as_labels=True) == {
+        "QID151": "high",
+        "QID21|r1": "disagree",
+        "QID21|r2": "agree",
+    }
+
 
 # =====================================================================
 # QualtricsWriter (on a tiny hand-made CSV)

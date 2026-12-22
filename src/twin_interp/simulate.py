@@ -184,6 +184,10 @@ class TwinSimulator:
         out_dir.mkdir(parents=True, exist_ok=True)
         extractor = AnswerExtractor()
         writer = QualtricsWriter(self.human_csv_source(study))
+        labels_writer = QualtricsWriter(
+            self.human_csv_source(study).with_name("consolidated_llm_labels.csv.gz")
+        )
+        label_extractor = AnswerExtractor()
         dropped = []
 
         # 2. Parse each participant
@@ -194,12 +198,16 @@ class TwinSimulator:
                 continue
             try:
                 writer.add_participant(row["PID"], by_import_id)
+                answers = label_extractor.extract(out["text"])
+                labels = QuestionMapper.from_row(row).to_import_ids(answers, as_labels=True)
+                labels_writer.add_participant(row["PID"], labels)
             except KeyError as err:
                 print(f"  dropping {row['PID']}: {err}")
                 dropped.append(row["PID"])
 
         # 3. Save files
         writer.write(out_dir / TWIN_FILENAME)
+        labels_writer.write(out_dir / "consolidated_llm_labels.csv")
         with (
             gzip.open(self.human_csv_source(study), "rb") as src,
             open(out_dir / HUMAN_FILENAME, "wb") as dst,
