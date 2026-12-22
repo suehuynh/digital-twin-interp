@@ -36,14 +36,17 @@ print("top-5:", [(model.to_string(i), round(p.item(), 3)) for p, i in zip(top.va
 print("P(' Paris') =", round(probs[model.to_single_token(" Paris")].item(), 3))
 
 # ---------- 3. Chat-formatted prompt ----------
-chat_tokens = model.tokenizer.apply_chat_template(
+encoded = model.tokenizer.apply_chat_template(
     [{"role": "user", "content": "What is the capital of France? Answer in one word."}],
     add_generation_prompt=True,
     return_tensors="pt",
-).to("cuda")
+    return_dict=True,
+)
+chat_tokens = encoded["input_ids"].to("cuda")
 out_tokens = model.generate(chat_tokens, max_new_tokens=5, do_sample=False, verbose=False)
 new_tokens = out_tokens[0, chat_tokens.shape[1]:]
 print("chat answer:", repr(model.tokenizer.decode(new_tokens, skip_special_tokens=True)))
+
 
 tl_logits = logits.float().cpu()
 tokens_cpu = tokens.cpu()
