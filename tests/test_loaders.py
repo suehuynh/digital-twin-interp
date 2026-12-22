@@ -72,6 +72,7 @@ def test_persona_empty_variant_returns_empty_text(run_config):
     data.update(variant="empty", text_dir=None, file_pattern=None)
     assert PersonaLoader(PersonaConfig(**data)).load("pid_1") == ""
 
+
 def test_persona_demographics_variant_loads_demographics_text(run_config):
     data = run_config.persona.model_dump()
     data.update(
@@ -82,6 +83,7 @@ def test_persona_demographics_variant_loads_demographics_text(run_config):
     text = PersonaLoader(PersonaConfig(**data)).load("pid_1")
     assert "How old are you?" in text
     assert "Answer:" in text
+
 
 # ---------- SurveyLoader ----------
 

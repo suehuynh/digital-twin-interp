@@ -63,7 +63,11 @@ def main() -> None:
     args = parser.parse_args()
 
     per_var = pd.concat(
-        [df for d in sorted(RESULTS_DIR.iterdir()) if d.is_dir() and (df := screen_study(d)) is not None],
+        [
+            df
+            for d in sorted(RESULTS_DIR.iterdir())
+            if d.is_dir() and (df := screen_study(d)) is not None
+        ],
         ignore_index=True,
     )
     per_study = (

@@ -9,12 +9,12 @@ Checks, in order:
 
 from dotenv import load_dotenv
 
-load_dotenv() 
+load_dotenv()
 
-import gc  
-import torch 
-from transformer_lens import HookedTransformer 
-from transformers import AutoModelForCausalLM 
+import gc
+import torch
+from transformer_lens import HookedTransformer
+from transformers import AutoModelForCausalLM
 
 torch.set_grad_enabled(False)  # inference only: no gradient graphs holding memory
 
@@ -26,7 +26,9 @@ model = HookedTransformer.from_pretrained_no_processing(MODEL, dtype=torch.bfloa
 print("layers, width:", model.cfg.n_layers, model.cfg.d_model)
 
 tokens = model.to_tokens(PROMPT)
-logits, cache = model.run_with_cache(tokens, names_filter=lambda name: name.endswith("hook_resid_post"))
+logits, cache = model.run_with_cache(
+    tokens, names_filter=lambda name: name.endswith("hook_resid_post")
+)
 print("cache shape, layer 15:", tuple(cache["blocks.15.hook_resid_post"].shape))
 
 # ---------- 2. Top predictions ----------
@@ -44,7 +46,7 @@ encoded = model.tokenizer.apply_chat_template(
 )
 chat_tokens = encoded["input_ids"].to("cuda")
 out_tokens = model.generate(chat_tokens, max_new_tokens=5, do_sample=False, verbose=False)
-new_tokens = out_tokens[0, chat_tokens.shape[1]:]
+new_tokens = out_tokens[0, chat_tokens.shape[1] :]
 print("chat answer:", repr(model.tokenizer.decode(new_tokens, skip_special_tokens=True)))
 
 

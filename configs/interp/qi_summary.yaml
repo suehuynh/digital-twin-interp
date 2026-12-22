@@ -1,0 +1,6 @@
+run_config: configs/replication_summary.yaml
+model_config_path: configs/models/llama-3.1-8b.yaml
+study: quantitative_intuition
+n_participants: 1
+positions: [pre_question, final]
+output_dir: /users/nhuynh15/scratch/activations/qi_summary

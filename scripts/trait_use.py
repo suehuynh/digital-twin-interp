@@ -72,14 +72,19 @@ def main() -> None:
     args = parser.parse_args()
 
     traits = load_traits()
-    sources = {run.parents[1].name.removeprefix("llama8b_").removesuffix("_persona_t07"): run for run in args.runs}
+    sources = {
+        run.parents[1].name.removeprefix("llama8b_").removesuffix("_persona_t07"): run
+        for run in args.runs
+    }
     if args.gpt:
         sources["gpt4.1_summary"] = gpt_folder(args.study)
 
     first = load_individual(next(iter(sources.values())) / INDIVIDUAL)
     columns = {"human": trait_correlations(traits, answers(first, "human"))}
     for name, folder in sources.items():
-        columns[name] = trait_correlations(traits, answers(load_individual(folder / INDIVIDUAL), "twin"))
+        columns[name] = trait_correlations(
+            traits, answers(load_individual(folder / INDIVIDUAL), "twin")
+        )
 
     long = pd.concat({name: c.stack() for name, c in columns.items()}, axis=1)
     long.index.names = ["trait", "outcome"]

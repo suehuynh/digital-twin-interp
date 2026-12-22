@@ -20,10 +20,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Simulation on GPU (Oscar). vLLM pins its own torch version.
 sim = [
     "vllm>=0.6.0",
     "wandb>=0.18.0",
+]
+interp = [
+    "transformer_lens<4",
 ]
 notebooks = [
     "jupyterlab>=4.2.0",

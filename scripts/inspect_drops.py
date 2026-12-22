@@ -13,7 +13,10 @@ summary = json.loads((run_dir / "run_summary.json").read_text())
 dropped = set(summary["dropped_pids"])
 print({k: summary[k] for k in ["n_written", "n_dropped", "first_try_success_rate", "n_truncated"]})
 
-rows = {r["PID"]: r for r in SurveyLoader(summary["config"]["run"]["dataset_id"]).load(summary["study"], -1)}
+rows = {
+    r["PID"]: r
+    for r in SurveyLoader(summary["config"]["run"]["dataset_id"]).load(summary["study"], -1)
+}
 reasons, examples = Counter(), {}
 
 for line in open(run_dir / "raw_outputs.jsonl", encoding="utf-8"):

@@ -37,7 +37,7 @@ def main() -> None:
     written, mismatched = 0, []
 
     for json_path in sorted(JSON_DIR.glob("pid_*_mega_persona.json")):
-        pid = json_path.name.removesuffix("_mega_persona.json")          # "pid_1"
+        pid = json_path.name.removesuffix("_mega_persona.json")  # "pid_1"
         text = demographics_text(json.loads(json_path.read_text(encoding="utf-8")))
 
         full = (FULL_DIR / f"{pid}_full_persona.txt").read_text(encoding="utf-8")

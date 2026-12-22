@@ -157,3 +157,27 @@ class ExperimentConfig(StrictModel):
         config_dict = self.model_dump(mode="json")
         text = json.dumps(config_dict, sort_keys=True)
         return hashlib.sha256(text.encode()).hexdigest()[:8][:8]
+
+
+class InterpConfig(StrictModel):
+    """One activation-extraction job, loaded from configs/interp/<name>.yaml.
+
+    Reuses a simulation run config (persona variant, system prompt, dataset) so the
+    prompts are exactly the ones the twins saw. Validation: positions are known names.
+    """
+
+    run_config: Path
+    model_config_path: Path
+    study: str
+    n_participants: int
+    positions: list[Literal["pre_question", "final"]] = Field(min_length=1)
+    output_dir: Path
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> InterpConfig:
+        with open(path) as f:
+            return cls(**yaml.safe_load(f))
+
+    def experiment(self) -> ExperimentConfig:
+        """The simulation config these prompts come from."""
+        return ExperimentConfig.from_yaml(self.model_config_path, self.run_config)

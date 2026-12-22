@@ -49,7 +49,9 @@ def ours(variant: str, study: str) -> pd.DataFrame | None:
         return None
     table = pd.read_csv(run / "score_summary.csv")
     table = table[table["spec"].str.startswith("OURS")].set_index("variable name")
-    return pd.DataFrame({"r": table["r"], "sd_ratio": table["sd_t"] / table["sd_h"], "n": table["n"]})
+    return pd.DataFrame(
+        {"r": table["r"], "sd_ratio": table["sd_t"] / table["sd_h"], "n": table["n"]}
+    )
 
 
 def authors(spec_type: str, study: str) -> pd.DataFrame | None:
@@ -92,19 +94,41 @@ def study_table(study: str) -> pd.DataFrame:
 
 
 def main() -> None:
-    studies = sorted({p.parent.parent.name for p in OURS_DIR.glob("llama8b_*_persona_t07/*/*/run_summary.json")})
+    studies = sorted(
+        {p.parent.parent.name for p in OURS_DIR.glob("llama8b_*_persona_t07/*/*/run_summary.json")}
+    )
     table = pd.concat([study_table(s) for s in studies], ignore_index=True)
 
-    order = ["study", "variable", "n",
-             "llama_r_empty", "llama_r_demo", "llama_r_summary", "llama_demo_gain", "llama_behavior_gain", "llama_total_gain",
-             "gpt_r_empty", "gpt_r_demo", "gpt_r_summary", "gpt_demo_gain", "gpt_behavior_gain", "gpt_total_gain",
-             "llama_sd_empty", "llama_sd_demo", "llama_sd_summary",
-             "gpt_sd_empty", "gpt_sd_demo", "gpt_sd_summary"]
+    order = [
+        "study",
+        "variable",
+        "n",
+        "llama_r_empty",
+        "llama_r_demo",
+        "llama_r_summary",
+        "llama_demo_gain",
+        "llama_behavior_gain",
+        "llama_total_gain",
+        "gpt_r_empty",
+        "gpt_r_demo",
+        "gpt_r_summary",
+        "gpt_demo_gain",
+        "gpt_behavior_gain",
+        "gpt_total_gain",
+        "llama_sd_empty",
+        "llama_sd_demo",
+        "llama_sd_summary",
+        "gpt_sd_empty",
+        "gpt_sd_demo",
+        "gpt_sd_summary",
+    ]
     table = table[[c for c in order if c in table.columns]]
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     table.to_csv(OUT_DIR / "main_results.csv", index=False)
-    (OUT_DIR / "main_results.md").write_text(table.round(3).to_markdown(index=False), encoding="utf-8")
+    (OUT_DIR / "main_results.md").write_text(
+        table.round(3).to_markdown(index=False), encoding="utf-8"
+    )
 
     gains = [c for c in table.columns if c.endswith("_gain")]
     print("MEAN GAINS BY STUDY (r)\n")

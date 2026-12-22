@@ -22,7 +22,11 @@ import pandas as pd
 
 EVAL_DIR = Path("external/twin-mega-study/mega_study_evaluation")
 RESULTS_DIR = Path("external/twin-mega-study/results")
-DEFAULT_REFS = ["persona_summary_2025-08-01", "llama_persona_summary_2025-09-29", "empty_persona_2025-07-22"]
+DEFAULT_REFS = [
+    "persona_summary_2025-08-01",
+    "llama_persona_summary_2025-09-29",
+    "empty_persona_2025-07-22",
+]
 
 COLUMNS = {
     "correlation between the responses from humans vs. their twins": "r",
@@ -55,6 +59,7 @@ def headline(table_path: Path, label: str) -> pd.DataFrame:
     out.insert(0, "spec", label)
     return out
 
+
 def stage_study_level_files(study: str, run_dir: Path) -> None:
     """Copy the authors' study-level human files (unzipped) next to our run folders.
 
@@ -66,6 +71,7 @@ def stage_study_level_files(study: str, run_dir: Path) -> None:
         if not target.exists():
             with gzip.open(gz, "rb") as src, open(target, "wb") as dst:
                 shutil.copyfileobj(src, dst)
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -92,6 +98,6 @@ def main() -> None:
     summary.to_csv(run_dir / "score_summary.csv", index=False)
     print(f"\nSaved {run_dir / 'score_summary.csv'}")
 
-                
+
 if __name__ == "__main__":
     main()
