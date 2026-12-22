@@ -16,6 +16,8 @@ import torch
 from transformer_lens import HookedTransformer 
 from transformers import AutoModelForCausalLM 
 
+torch.set_grad_enabled(False)  # inference only: no gradient graphs holding memory
+
 MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 PROMPT = "The capital of France is"
 
@@ -34,17 +36,18 @@ print("top-5:", [(model.to_string(i), round(p.item(), 3)) for p, i in zip(top.va
 print("P(' Paris') =", round(probs[model.to_single_token(" Paris")].item(), 3))
 
 # ---------- 3. Chat-formatted prompt ----------
-chat = model.tokenizer.apply_chat_template(
+chat_tokens = model.tokenizer.apply_chat_template(
     [{"role": "user", "content": "What is the capital of France? Answer in one word."}],
-    tokenize=False,
     add_generation_prompt=True,
-)
-out = model.generate(chat, max_new_tokens=5, prepend_bos=False, verbose=False, do_sample=False)
+    return_tensors="pt",
+).to("cuda")
+out_tokens = model.generate(chat_tokens, max_new_tokens=5, do_sample=False, verbose=False)
+new_tokens = out_tokens[0, chat_tokens.shape[1]:]
 print("chat answer:", repr(out[len(chat):]))
 
 tl_logits = logits.float().cpu()
 tokens_cpu = tokens.cpu()
-del model, cache, logits
+del model, cache, logits, probs, top
 gc.collect()
 torch.cuda.empty_cache()
 
