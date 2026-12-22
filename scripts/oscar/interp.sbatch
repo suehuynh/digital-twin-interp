@@ -10,7 +10,7 @@
 
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
-module load python/3.11.0
+module load python/3.11.11-5e66
 source "$HOME/scratch/venvs/interp/bin/activate"
 nvidia-smi --query-gpu=name,memory.total --format=csv
 
