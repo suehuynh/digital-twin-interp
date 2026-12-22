@@ -43,7 +43,7 @@ chat_tokens = model.tokenizer.apply_chat_template(
 ).to("cuda")
 out_tokens = model.generate(chat_tokens, max_new_tokens=5, do_sample=False, verbose=False)
 new_tokens = out_tokens[0, chat_tokens.shape[1]:]
-print("chat answer:", repr(out[len(chat):]))
+print("chat answer:", repr(model.tokenizer.decode(new_tokens, skip_special_tokens=True)))
 
 tl_logits = logits.float().cpu()
 tokens_cpu = tokens.cpu()
