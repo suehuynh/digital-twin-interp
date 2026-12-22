@@ -39,7 +39,7 @@ class ActivationExtractor:
         return torch.stack(layers).to("cpu")  # [layers, n_pos, d]
 
     def load_hooked_model(spec: ModelSpec, device: str = "cuda") -> HookedTransformer:
-    """Load the model with unmodified weights and the same context length as the simulator."""
+        """Load the model with unmodified weights and the same context length as the simulator."""
         torch.set_grad_enabled(False)
         return HookedTransformer.from_pretrained_no_processing(
             spec.tl_name, dtype=DTYPES[spec.dtype], device=device, n_ctx=spec.max_context
