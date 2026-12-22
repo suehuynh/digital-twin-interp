@@ -53,12 +53,12 @@ def test_persona_missing_pid_raises(persona_loader):
         persona_loader.load("pid_999999")
 
 
-def test_persona_unbuilt_variant_raises(run_config):
-    data = run_config.persona.model_dump()
-    data["variant"] = "demographics"
-    loader = PersonaLoader(PersonaConfig(**data))
-    with pytest.raises(NotImplementedError):
-        loader.load("pid_1")
+# def test_persona_unbuilt_variant_raises(run_config):
+#     data = run_config.persona.model_dump()
+#     data["variant"] = "demographics"
+#     loader = PersonaLoader(PersonaConfig(**data))
+#     with pytest.raises(NotImplementedError):
+#         loader.load("pid_1")
 
 
 def test_persona_empty_variant_returns_empty_text(run_config):
@@ -72,6 +72,16 @@ def test_persona_empty_variant_returns_empty_text(run_config):
     data.update(variant="empty", text_dir=None, file_pattern=None)
     assert PersonaLoader(PersonaConfig(**data)).load("pid_1") == ""
 
+def test_persona_demographics_variant_loads_demographics_text(run_config):
+    data = run_config.persona.model_dump()
+    data.update(
+        variant="demographics",
+        text_dir="data/personas_demographics_only_text",
+        file_pattern="{pid}_demographics.txt",
+    )
+    text = PersonaLoader(PersonaConfig(**data)).load("pid_1")
+    assert "How old are you?" in text
+    assert "Answer:" in text
 
 # ---------- SurveyLoader ----------
 
