@@ -4,16 +4,20 @@ from dotenv import load_dotenv
 
 load_dotenv()  # before Hugging Face imports
 
-import sys  # noqa: E402
-import time  # noqa: E402
+import sys  
+import time  
 
-import torch  # noqa: E402
+import torch  
 
-from twin_interp.config import InterpConfig  # noqa: E402
-from twin_interp.data.loaders import PersonaLoader, SurveyLoader  # noqa: E402
-from twin_interp.data.prompt_builder import PromptBuilder  # noqa: E402
-from twin_interp.interp.extractor import ActivationExtractor, load_hooked_model  # noqa: E402
-from twin_interp.interp.positions import PromptTokenizer  # noqa: E402
+from twin_interp.config import InterpConfig  
+from twin_interp.data.loaders import PersonaLoader, SurveyLoader  
+from twin_interp.data.prompt_builder import PromptBuilder  
+from twin_interp.interp.extractor import ActivationExtractor, load_hooked_model  
+from twin_interp.interp.positions import PromptTokenizer  
+import gc  
+
+from transformers import AutoModelForCausalLM  
+
 
 icfg = InterpConfig.from_yaml(sys.argv[1])
 cfg = icfg.experiment()
@@ -41,3 +45,14 @@ print(
     f"activations {tuple(acts.shape)}  time {time.perf_counter() - start:.2f}s  "
     f"peak GPU {torch.cuda.max_memory_allocated() / 2**30:.1f} GB"
 )
+
+tokens = torch.tensor([prompt.input_ids], device="cuda")
+tl_last = model(tokens)[0, -1].float().cpu()
+del model
+gc.collect()
+torch.cuda.empty_cache()
+
+hf = AutoModelForCausalLM.from_pretrained(cfg.model.hf_id, torch_dtype=torch.bfloat16).to("cuda")
+hf_last = hf(tokens).logits[0, -1].float().cpu()
+print(f"long prompt: max |TL - HF| logit diff {(tl_last - hf_last).abs().max().item():.3f}, "
+      f"same top token {tl_last.argmax().item() == hf_last.argmax().item()}")
