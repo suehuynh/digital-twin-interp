@@ -1,6 +1,6 @@
 run_name: llama8b_demographics_persona_t07
 studies: [privacy, quantitative_intuition, affective_priming, preference_redistribution]
-n_participants: 5             # smoke test; -1 = all
+n_participants: -1             # smoke test; -1 = all
 persona:
   variant: demographics
   text_dir: data/personas_demographics_only_text
