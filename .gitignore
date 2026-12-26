@@ -3,6 +3,7 @@
 /results/
 /cache/
 .env
+logs/
 
 ## PYTHON TEMPLATES
 # Byte-compiled / optimized / DLL files
