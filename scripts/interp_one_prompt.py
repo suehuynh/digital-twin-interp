@@ -22,6 +22,7 @@ from transformers import AutoModelForCausalLM
 icfg = InterpConfig.from_yaml(sys.argv[1])
 cfg = icfg.experiment()
 model = load_hooked_model(cfg.model)
+print("context length:", model.cfg.n_ctx)
 
 builder = PromptBuilder(
     cfg.run.system_instruction, cfg.run.persona, model.tokenizer, cfg.max_prompt_tokens
