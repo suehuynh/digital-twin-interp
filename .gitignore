@@ -1,6 +1,7 @@
 ## PROJECT
 /data/
-/results/
+/results/*
+!/results/tables/
 /cache/
 .env
 logs/
