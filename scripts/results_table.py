@@ -122,7 +122,8 @@ def main() -> None:
         "gpt_sd_demo",
         "gpt_sd_summary",
     ]
-    table = table[[c for c in order if c in table.columns]]
+    table = table[[c for c in order if c in table.columns]
+                + [c for c in table.columns if c not in order]]
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     table.to_csv(OUT_DIR / "main_results.csv", index=False)
