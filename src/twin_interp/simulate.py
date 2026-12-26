@@ -282,9 +282,15 @@ def main() -> None:
     parser.add_argument("--model", required=True, help="Path to configs/models/<model>.yaml")
     parser.add_argument("--run", required=True, help="Path to configs/<run>.yaml")
     parser.add_argument("--reparse", type=Path, help="Re-parse an existing run folder (no GPU)")
+    parser.add_argument("--study", help="Run only this study (overrides `studies` in the run config)")
     args = parser.parse_args()
 
     cfg = ExperimentConfig.from_yaml(args.model, args.run)
+
+    if args.study:
+        run = cfg.run.model_copy(update={"studies": [args.study]})
+        cfg = cfg.model_copy(update={"run": run})
+        
     sim = TwinSimulator(cfg)
     if args.reparse:
         s = sim.reparse(args.reparse)

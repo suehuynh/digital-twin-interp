@@ -30,4 +30,4 @@ set -a; source .env; set +a
 export HF_HOME="${HF_HOME:-$HOME/scratch/hf_cache/huggingface}"
 
 nvidia-smi
-python -m twin_interp.simulate --model "$MODEL_CFG" --run "$RUN_CFG"
+python -m twin_interp.simulate --model "$MODEL_CFG" --run "$RUN_CFG" "${@:3}"
