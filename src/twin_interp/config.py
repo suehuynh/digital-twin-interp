@@ -172,6 +172,7 @@ class InterpConfig(StrictModel):
     n_participants: int
     positions: list[Literal["pre_question", "final"]] = Field(min_length=1)
     output_dir: Path
+    chunk_size: int = Field(default=200, gt=0)
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> InterpConfig:
